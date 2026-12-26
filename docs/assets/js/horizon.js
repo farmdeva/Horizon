@@ -41,8 +41,15 @@
     });
   }
 
-  /** Set up EN/中文 language toggle as a page-level control */
+  /** Set up EN/中文 language toggle when bilingual content is present */
   function setupLanguageToggle() {
+    var zhSection = document.getElementById('lang-zh');
+    var enSection = document.getElementById('lang-en');
+    var isBilingualArticle = /-(?:zh|en)(?:\.html)?$/.test(window.location.pathname.replace(/\/$/, ''));
+    if (!zhSection && !enSection && !isBilingualArticle) {
+      return;
+    }
+
     // Create toggle buttons
     var toggle = document.createElement('div');
     toggle.className = 'lang-toggle';
@@ -61,10 +68,10 @@
     // Insert at top of body
     document.body.insertBefore(toggle, document.body.firstChild);
 
-    // Read saved preference, default to zh
+    // Read saved preference, default to en
     var saved = null;
     try { saved = localStorage.getItem('horizon-lang'); } catch (e) { /* noop */ }
-    var currentLang = saved === 'en' ? 'en' : 'zh';
+    var currentLang = saved === 'zh' ? 'zh' : 'en';
 
     function updateButtons(lang) {
       if (lang === 'en') {
@@ -77,9 +84,6 @@
     }
 
     // Index page: toggle lang-section visibility
-    var zhSection = document.getElementById('lang-zh');
-    var enSection = document.getElementById('lang-en');
-
     function showSection(lang) {
       if (!zhSection || !enSection) return;
       if (lang === 'en') {
@@ -124,9 +128,23 @@
     }
   }
 
+  /** Keep same-origin navigation inside iOS standalone Home Screen app */
+  function setupStandaloneNavigation() {
+    if (!window.navigator.standalone) return;
+    document.addEventListener('click', function (e) {
+      var anchor = e.target.closest('a');
+      if (!anchor || !anchor.href) return;
+      if (anchor.origin === window.location.origin && !anchor.hasAttribute('download')) {
+        e.preventDefault();
+        window.location.href = anchor.href;
+      }
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     processScoreBadges();
     markSemanticElements();
     setupLanguageToggle();
+    setupStandaloneNavigation();
   });
 })();
